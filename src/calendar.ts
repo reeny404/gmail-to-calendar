@@ -11,11 +11,11 @@ function buildGmailSearchUrl(internetMessageId?: string): string | null {
   return `https://mail.google.com/mail/u/0/#search/${encodeURIComponent(query)}`;
 }
 
-export async function createCalendarEvent(schedule: ParsedSchedule) {
-  const calendar = createCalendarClient();
-  const gmailSearchUrl = buildGmailSearchUrl(schedule.internetMessageId);
-
-  const description = [
+export function buildCalendarDescription(
+  schedule: ParsedSchedule,
+  gmailSearchUrl: string | null
+): string {
+  return [
     `메일 제목 : ${schedule.mailSubject}`,
     `발신인 : ${schedule.mailFrom}`,
     schedule.location ? `장소 : ${schedule.location}` : null,
@@ -24,6 +24,12 @@ export async function createCalendarEvent(schedule: ParsedSchedule) {
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+export async function createCalendarEvent(schedule: ParsedSchedule) {
+  const calendar = createCalendarClient();
+  const gmailSearchUrl = buildGmailSearchUrl(schedule.internetMessageId);
+  const description = buildCalendarDescription(schedule, gmailSearchUrl);
 
   await calendar.events.insert({
     calendarId: config.calendarId,

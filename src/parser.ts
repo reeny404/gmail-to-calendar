@@ -40,7 +40,7 @@ function normalizeWhitespace(value: string): string {
 
 function extractLocation(text: string): string | undefined {
   const locationMatch = text.match(
-    /(?:^|\n)\s*(?:장소|위치|location)\s*:\s*([^\n]+)/i
+    /(?:^|\n)\s*(?:[-*•]\s*)?(?:장소|위치|location)\s*:\s*([^\n]+)/i
   );
 
   if (!locationMatch) {
@@ -81,7 +81,7 @@ function parseKoreanDateTime(
   referenceDate: Date
 ): DetectedDateTime | null {
   const absoluteMatch = text.match(
-    /(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일(?:\s*(?:\([^)]+\))?)?(?:\s*(오전|오후))?(?:\s*(\d{1,2})\s*시)?(?:\s*(\d{1,2})\s*분)?/i
+    /(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일(?:\s*(?:\([^)]+\)|(?:월|화|수|목|금|토|일)(?:요일)?))?(?:\s*(오전|오후))?(?:\s*(\d{1,2})\s*시)?(?:\s*(\d{1,2})\s*분)?/i
   );
 
   if (absoluteMatch) {
