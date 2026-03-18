@@ -15,14 +15,94 @@
 1. Google Cloud에서 Gmail API와 Google Calendar API를 활성화합니다.
 2. OAuth 클라이언트를 만든 뒤 `client id`, `client secret`, redirect URI를 준비합니다.
 3. `.env.example`을 복사해 `.env`를 만든 뒤 값을 채웁니다.
-4. `npm run auth`를 실행해서 브라우저 승인 후 `refresh token`을 발급받습니다.
-5. 출력된 값을 `.env`의 `GOOGLE_REFRESH_TOKEN`에 넣습니다.
+4. 자동 실행 설정을 바꾸고 싶으면 `deploy.env.example`을 복사해 `deploy.env`를 만듭니다.
+5. `npm run auth`를 실행해서 브라우저 승인 후 `refresh token`을 발급받습니다.
+6. 출력된 값을 `.env`의 `GOOGLE_REFRESH_TOKEN`에 넣습니다.
+
+## 처음 clone 후 설정
+
+처음 프로젝트를 받은 뒤에는 아래 순서로 진행하면 됩니다.
+
+#### 1. 프로젝트 이동 및 패키지 설치
+
+```bash
+cd /path/to/gmail-to-calendar
+npm install
+```
+
+#### 2. 환경변수 파일 생성
+
+```bash
+cp .env.example .env
+cp deploy.env.example deploy.env
+```
+
+#### 3. `.env`에 아래 값을 채웁니다.
+
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `GOOGLE_REDIRECT_URI`
+- `GMAIL_USER`
+- 필요하면 `GOOGLE_CALENDAR_ID`, `MAIL_QUERY`, `TIMEZONE`
+
+`deploy.env`는 Mac 자동 실행 설치용 설정 파일입니다. 사용자명이나 절대 경로를 저장소에 남기고 싶지 않을 때 여기서 관리하면 됩니다.
+
+- `LAUNCH_AGENT_LABEL`
+- `LAUNCH_AGENT_PLIST_TEMPLATE`
+- `LAUNCH_AGENT_PLIST_TARGET`
+
+#### 4. Google Cloud Console에서 OAuth redirect URI를 아래 값으로 등록합니다.
+
+```text
+http://127.0.0.1:3000/oauth2callback
+```
+
+#### 5. refresh token 발급
+
+```bash
+npm run auth
+```
+
+#### 6. 터미널에 나온 `GOOGLE_REFRESH_TOKEN`을 `.env`에 저장
+
+#### 7. 빌드
+
+```bash
+npm run build
+```
+
+#### 8. 수동 실행 확인
+
+```bash
+node dist/index.js
+```
+
+#### 9. Mac 로그인 시 자동 실행 등록 (optional)
+
+```bash
+./scripts/install-launch-agent.sh
+```
+
+#### 10. 기타
+- 코드 수정 후 재반영이 필요할 떄
+
+```bash
+npm run build
+./scripts/restart-launch-agent.sh
+```
+
+- 더 이상 자동 실행을 하고 싶지 않을 때
+
+```bash
+./scripts/uninstall-launch-agent.sh
+```
 
 ## 실행
 
 ```bash
 npm install
 npm run auth
+npm run build
 npm run dev
 ```
 
@@ -32,6 +112,68 @@ npm run dev
 npm run build
 npm start
 ```
+
+## Mac 자동 실행
+
+컴퓨터가 켜지고 로그인되면 자동으로 실행하려면 `launchd`를 사용하면 됩니다.
+
+1. 빌드합니다.
+
+```bash
+npm run build
+```
+
+2. 설치 스크립트를 실행합니다.
+
+```bash
+./scripts/install-launch-agent.sh
+```
+
+설치 스크립트는 프로젝트 루트의 `deploy.env`를 먼저 읽고, 값이 없으면 기본 템플릿과 기본 경로를 사용합니다.
+
+직접 `plist`를 만들어서 등록하고 싶으면 아래처럼 생성할 수 있습니다.
+
+```bash
+source ./deploy.env
+NODE_PATH="$(which node)"
+mkdir -p "$(dirname "$LAUNCH_AGENT_PLIST_TARGET")"
+sed \
+  -e "s|__LAUNCH_AGENT_LABEL__|$LAUNCH_AGENT_LABEL|g" \
+  -e "s|__PROJECT_DIR__|$PWD|g" \
+  -e "s|__NODE_PATH__|$NODE_PATH|g" \
+  "$LAUNCH_AGENT_PLIST_TEMPLATE" > "$LAUNCH_AGENT_PLIST_TARGET"
+launchctl load "$LAUNCH_AGENT_PLIST_TARGET"
+```
+
+이미 등록된 항목을 다시 반영할 때는 먼저 unload 후 다시 load 하면 됩니다.
+
+```bash
+source ./deploy.env
+launchctl unload "$LAUNCH_AGENT_PLIST_TARGET" || true
+launchctl load "$LAUNCH_AGENT_PLIST_TARGET"
+```
+
+재시작:
+
+```bash
+./scripts/restart-launch-agent.sh
+```
+
+제거:
+
+```bash
+./scripts/uninstall-launch-agent.sh
+```
+
+3. 로그로 실행 상태를 확인합니다.
+
+```bash
+tail -f ./logs/stdout.log
+tail -f ./logs/stderr.log
+```
+
+설정 원본 파일 기본값은 `deploy/launch-agent.plist.template` 입니다.
+설치 스크립트와 위 수동 생성 예시는 현재 터미널의 `which node` 경로와 현재 프로젝트 경로를 LaunchAgent에 반영합니다.
 
 ## 환경변수
 
