@@ -38,6 +38,19 @@ function normalizeWhitespace(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
+function extractLocation(text: string): string | undefined {
+  const locationMatch = text.match(
+    /(?:^|\n)\s*(?:장소|위치|location)\s*:\s*([^\n]+)/i
+  );
+
+  if (!locationMatch) {
+    return undefined;
+  }
+
+  const location = normalizeWhitespace(locationMatch[1] ?? "");
+  return location || undefined;
+}
+
 function buildMatchedContext(text: string, index: number, matchedText: string): string {
   const start = Math.max(0, index - 60);
   const end = Math.min(text.length, index + matchedText.length + 60);
@@ -154,6 +167,7 @@ export function parseScheduleFromMail(
   const referenceDate = mail.internalDate
     ? new Date(Number(mail.internalDate))
     : new Date();
+  const location = extractLocation(text);
 
   const koreanDate = parseKoreanDateTime(text, referenceDate);
   if (koreanDate) {
@@ -165,6 +179,7 @@ export function parseScheduleFromMail(
       title: normalizeTitle(mail),
       mailSubject: mail.subject.trim(),
       mailFrom: mail.from.trim(),
+      location,
       matchedText: koreanDate.matchedText,
       matchedContext: buildMatchedContext(
         text,
@@ -205,6 +220,7 @@ export function parseScheduleFromMail(
     title: normalizeTitle(mail),
     mailSubject: mail.subject.trim(),
     mailFrom: mail.from.trim(),
+    location,
     matchedText: first.text,
     matchedContext: buildMatchedContext(text, first.index, first.text),
     start,

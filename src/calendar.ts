@@ -18,6 +18,7 @@ export async function createCalendarEvent(schedule: ParsedSchedule) {
   const description = [
     `메일 제목 : ${schedule.mailSubject}`,
     `발신인 : ${schedule.mailFrom}`,
+    schedule.location ? `장소 : ${schedule.location}` : null,
     `일정 문맥 : ${schedule.matchedContext}`,
     `\n ---- \n - Mail Search URL: ${gmailSearchUrl}`,
   ]
